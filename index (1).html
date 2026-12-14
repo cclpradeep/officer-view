@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Officer Field View — Loan Contracts</title>
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --card: #ffffff;
+      --text: #18202c;
+      --muted: #5c687a;
+      --primary: #164e87;
+      --primary-soft: #e8f1fb;
+      --border: #dde3ec;
+      --active-bg: #e7f6ed;
+      --active-fg: #15693a;
+      --over-bg: #fdecec;
+      --over-fg: #a62626;
+      --radius: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+
+    .topbar-inner {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin: 0;
+      color: var(--primary);
+    }
+
+    .count-badge {
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: var(--primary-soft);
+      color: var(--primary);
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .search-wrap {
+      position: relative;
+      display: flex;
+      gap: 8px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 11px 38px 11px 12px;
+      font-size: 1rem;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      outline: none;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .search-input:focus {
+      border-color: var(--primary);
+    }
+
+    .clear-btn {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 1.15rem;
+      cursor: pointer;
+      padding: 4px 6px;
+      display: none;
+    }
+
+    .clear-btn.visible {
+      display: block;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 14px auto 40px;
+      padding: 0 14px;
+    }
+
+    .tools-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .file-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .file-label:hover {
+      border-color: var(--primary);
+    }
+
+    #jsonFileInput {
+      display: none;
+    }
+
+    .contract-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .contract-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    .contract-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      background: #fff;
+    }
+
+    .contract-main {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .contract-no-btn {
+      appearance: none;
+      border: none;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 0.98rem;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      text-align: left;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      width: fit-content;
+    }
+
+    .contract-no-btn:hover {
+      filter: brightness(0.97);
+    }
+
+    .meta-line {
+      font-size: 0.86rem;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .right-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .status-pill {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    .status-active {
+      background: var(--active-bg);
+      color: var(--active-fg);
+    }
+
+    .status-over {
+      background: var(--over-bg);
+      color: var(--over-fg);
+    }
+
+    .expand-hint {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .details-panel {
+      display: none;
+      border-top: 1px dashed var(--border);
+      background: #fafbfd;
+      padding: 12px 14px 14px;
+    }
+
+    .details-panel.open {
+      display: block;
+    }
+
+    .details-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+
+    .detail-item {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .detail-label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .detail-value {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .phone-link {
+      color: var(--primary);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .phone-link:hover {
+      text-decoration: underline;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 18px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="header-row">
+        <h1 class="title">Officer Field View</h1>
+        <span class="count-badge" id="contractCount">0 Contracts</span>
+      </div>
+      <div class="search-wrap">
+        <input
+          type="search"
+          id="searchInput"
+          class="search-input"
+          placeholder="Search by NIC / ID or Contract No..."
+          autocomplete="off"
+        />
+        <button type="button" id="clearSearchBtn" class="clear-btn" aria-label="Clear search">&times;</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="tools-bar">
+      <span>Tap a Contract No to view current details</span>
+      <label class="file-label" for="jsonFileInput">
+        Load Exported JSON
+        <input type="file" id="jsonFileInput" accept=".json,application/json" />
+      </label>
+    </div>
+
+    <div id="contractList" class="contract-list"></div>
+  </main>
+
+  <script>
+    // Embedded/exported contract dataset hook (safe fallback if empty)
+    window.OFFICER_CONTRACTS = window.OFFICER_CONTRACTS || [];
+
+    const ALLOWED_STATUSES = new Set(["ACTIVE", "PERIOD OVER"]);
+
+    function pickField(obj, keys) {
+      if (!obj || typeof obj !== "object") return "";
+      for (const k of keys) {
+        if (obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim() !== "") {
+          return obj[k];
+        }
+      }
+      return "";
+    }
+
+    function normalizeStatus(raw) {
+      const s = String(raw || "").trim().toUpperCase();
+      if (s === "ACTIVE") return "ACTIVE";
+      if (s === "PERIOD OVER" || s === "PERIOD_OVER" || s === "OVERDUE" || s === "PERIODOVER") {
+        return "PERIOD OVER";
+      }
+      return s;
+    }
+
+    function formatMoney(val) {
+      if (val === "" || val === null || val === undefined) return "-";
+      const num = Number(String(val).replace(/,/g, "").trim());
+      if (!Number.isNaN(num) && String(val).trim() !== "") {
+        return num.toLocaleString("en-LK", { maximumFractionDigits: 2 });
+      }
+      return String(val);
+    }
+
+    function sanitizeTel(phone) {
+      return String(phone || "").replace(/[^\d+]/g, "");
+    }
+
+    function extractContractsFromPayload(payload) {
+      if (Array.isArray(payload)) return payload;
+      if (payload && typeof payload === "object") {
+        if (Array.isArray(payload.contracts)) return payload.contracts;
+        if (Array.isArray(payload.loans)) return payload.loans;
+        if (Array.isArray(payload.data)) return payload.data;
+      }
+      return [];
+    }
+
+    function loadInitialContracts() {
+      // 1. Prefer window.OFFICER_CONTRACTS if provided by exporter
+      let rawList = extractContractsFromPayload(window.OFFICER_CONTRACTS);
+
+      // 2. Otherwise check dedicated read-only officer export keys in localStorage without modifying other keys
+      if (!rawList.length) {
+        const candidateKeys = ["officerViewContracts", "officer_contracts", "officerExportData"];
+        for (const key of candidateKeys) {
+          try {
+            const item = localStorage.getItem(key);
+            if (item) {
+              const parsed = JSON.parse(item);
+              const extracted = extractContractsFromPayload(parsed);
+              if (extracted.length) {
+                rawList = extracted;
+                break;
+              }
+            }
+          } catch (_) {
+            // Ignore malformed storage entries safely
+          }
+        }
+      }
+
+      return rawList
+        .map((c) => {
+          const status = normalizeStatus(
+            pickField(c, ["contractStatus", "contract_status", "status", "state"])
+          );
+          const contractNo = String(
+            pickField(c, ["contractNo", "contract_no", "contractId", "contract_id", "id", "no"])
+          ).trim();
+          const nic = String(
+            pickField(c, ["nic", "idNo", "id_no", "customerNic", "customer_nic", "customerId", "customer_id"])
+          ).trim();
+          const customerName = String(
+            pickField(c, ["customerName", "customer_name", "name", "borrowerName", "borrower_name"])
+          ).trim();
+
+          return {
+            _raw: c,
+            contractNo,
+            nic,
+            customerName,
+            status,
+            loanAmount: pickField(c, ["loanAmount", "loan_amount", "amount", "principal"]),
+            contractDate: pickField(c, ["contractDate", "contract_date", "date", "startDate", "start_date"]),
+            fullBalance: pickField(c, ["fullBalance", "full_balance", "balance", "totalBalance", "total_balance"]),
+            arrearsAge: pickField(c, ["arrearsAge", "arrears_age", "age", "overdueAge", "overdue_age"]),
+            arrearsAmount: pickField(c, ["arrearsAmount", "arrears_amount", "arrears", "overdueAmount", "overdue_amount"]),
+            address: pickField(c, ["address", "customerAddress", "customer_address"]),
+            phoneNo: pickField(c, ["phoneNo", "phone_no", "phone", "mobile", "contactNo", "contact_no", "tel"]),
+            lastPaymentDate: pickField(c, ["lastPaymentDate", "last_payment_date", "lastPaidDate", "last_paid_date"])
+          };
+        })
+        .filter((item) => item.contractNo && ALLOWED_STATUSES.has(item.status));
+    }
+
+    let allContracts = loadInitialContracts();
+    const expandedContractNos = new Set();
+
+    const searchInput = document.getElementById("searchInput");
+    const clearSearchBtn = document.getElementById("clearSearchBtn");
+    const contractListEl = document.getElementById("contractList");
+    const contractCountEl = document.getElementById("contractCount");
+    const jsonFileInput = document.getElementById("jsonFileInput");
+
+    function matchesSearch(item, query) {
+      if (!query) return true;
+      const q = query.toLowerCase().trim();
+      const noMatch = item.contractNo.toLowerCase().includes(q);
+      const nicMatch = item.nic.toLowerCase().includes(q);
+      return noMatch || nicMatch;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderContracts() {
+      const query = searchInput.value || "";
+      clearSearchBtn.classList.toggle("visible", query.length > 0);
+
+      const filtered = allContracts.filter((item) => matchesSearch(item, query));
+      contractCountEl.textContent = `${filtered.length} ${filtered.length === 1 ? "Contract" : "Contracts"}`;
+
+      if (!filtered.length) {
+        contractListEl.innerHTML = `
+          <div class="empty-state">
+            ${allContracts.length
+              ? "No matching ACTIVE or PERIOD OVER contracts found."
+              : "No ACTIVE or PERIOD OVER contracts loaded yet. Use 'Load Exported JSON' or embed data."}
+          </div>
+        `;
+        return;
+      }
+
+      contractListEl.innerHTML = filtered
+        .map((item) => {
+          const isOpen = expandedContractNos.has(item.contractNo);
+          const statusClass = item.status === "ACTIVE" ? "status-active" : "status-over";
+          const cleanTel = sanitizeTel(item.phoneNo);
+          const phoneHtml = cleanTel
+            ? `<a class="phone-link" href="tel:${escapeHtml(cleanTel)}">${escapeHtml(item.phoneNo)}</a>`
+            : escapeHtml(item.phoneNo || "-");
+
+          const subMeta = [
+            item.customerName ? `Name: ${item.customerName}` : "",
+            item.nic ? `NIC/ID: ${item.nic}` : ""
+          ]
+            .filter(Boolean)
+            .join("  •  ");
+
+          return `
+            <article class="contract-card" data-contract-no="${escapeHtml(item.contractNo)}">
+              <div class="contract-summary">
+                <div class="contract-main">
+                  <button
+                    type="button"
+                    class="contract-no-btn"
+                    data-toggle-contract="${escapeHtml(item.contractNo)}"
+                    aria-expanded="${isOpen}"
+                  >
+                    <span>${escapeHtml(item.contractNo)}</span>
+                    <span>${isOpen ? "▲" : "▼"}</span>
+                  </button>
+                  <div class="meta-line">${escapeHtml(subMeta || "Tap contract number for details")}</div>
+                </div>
+                <div class="right-meta">
+                  <span class="status-pill ${statusClass}">${escapeHtml(item.status)}</span>
+                  <span class="expand-hint">${isOpen ? "Hide details" : "Current details"}</span>
+                </div>
+              </div>
+
+              <div class="details-panel ${isOpen ? "open" : ""}" id="panel-${escapeHtml(item.contractNo)}">
+                <div class="details-grid">
+                  <div class="detail-item">
+                    <div class="detail-label">Contract Status</div>
+                    <div class="detail-value">${escapeHtml(item.status || "-")}</div>
+                  </div>
+                  <div class="detail-item">
+                    <div class="detail-label">Contract Date</div>
+                    <div class="detail-value">${escapeHtml(item.contractDate || "-")}</div>
+                  </div>
+                  <div class="detail-item">
+                    <div class="detail-label">Loan Amount</div>
+                    <div class="detail-value">${escapeHtml(formatMoney(item.loanAmount))}</div>
+                  </div>
+                  <div class="detail-item">
+                    <div class="detail-label">Full Balance</div>
+                    <div class="detail-value">${escapeHtml(formatMoney(item.fullBalance))}</div>
+                  </div>
+                  <div class="detail-item">
+                    <div class="detail-label">Arrears Age</div>
+                    <div class="detail-value">${escapeHtml(item.arrearsAge !== "" ? item.arrearsAge : "-")}</div>
+                  </div>
+                  <div class="detail-item">
+                    <div class="detail-label">Arrears Amount</div>
+                    <div class="detail-value">${escapeHtml(formatMoney(item.arrearsAmount))}</div>
+                  </div>
+                  <div class="detail-item">
+                    <div class="detail-label">Last Payment Date</div>
+                    <div class="detail-value">${escapeHtml(item.lastPaymentDate || "-")}</div>
+                  </div>
+                  <div class="detail-item">
+                    <div class="detail-label">Address</div>
+                    <div class="detail-value">${escapeHtml(item.address || "-")}</div>
+                  </div>
+                  <div class="detail-item">
+                    <div class="detail-label">Phone No</div>
+                    <div class="detail-value">${phoneHtml}</div>
+                  </div>
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    contractListEl.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-toggle-contract]");
+      if (!btn) return;
+      const cNo = btn.getAttribute("data-toggle-contract");
+      if (!cNo) return;
+      if (expandedContractNos.has(cNo)) {
+        expandedContractNos.delete(cNo);
+      } else {
+        expandedContractNos.add(cNo);
+      }
+      renderContracts();
+    });
+
+    searchInput.addEventListener("input", renderContracts);
+
+    clearSearchBtn.addEventListener("click", () => {
+      searchInput.value = "";
+      searchInput.focus();
+      renderContracts();
+    });
+
+    jsonFileInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(String(ev.target.result || "{}"));
+          window.OFFICER_CONTRACTS = extractContractsFromPayload(parsed);
+          expandedContractNos.clear();
+          allContracts = loadInitialContracts();
+          renderContracts();
+        } catch (_) {
+          alert("Invalid JSON file.");
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    renderContracts();
+  </script>
+</body>
+</html>
