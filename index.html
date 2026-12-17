@@ -1,0 +1,127 @@
+﻿<!DOCTYPE html>
+<html lang="si">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Collection Officer Field View</title>
+<style>
+  body { margin:0; font-family:"Segoe UI",Arial,sans-serif; background:#0f172a; color:#f8fafc; padding:16px; }
+  .wrap { max-width:680px; margin:0 auto; }
+  .hdr { background:#111827; border:1px solid #334155; border-radius:10px; padding:14px 16px; margin-bottom:14px; }
+  .hdr h2 { margin:0 0 4px; font-size:18px; color:#38bdf8; }
+  .meta { font-size:12px; color:#94a3b8; }
+  .box { background:#1e293b; border:1px solid #334155; border-radius:10px; padding:16px; margin-bottom:14px; }
+  label { display:block; font-size:12px; color:#94a3b8; margin-bottom:4px; }
+  input { width:100%; padding:10px; border-radius:6px; border:1px solid #334155; background:#0f172a; color:#f8fafc; font-size:14px; box-sizing:border-box; margin-bottom:10px; }
+  button { background:#38bdf8; color:#0f172a; border:none; padding:10px 16px; border-radius:6px; font-weight:700; cursor:pointer; font-size:14px; }
+  .expired-box { background:rgba(239,68,68,0.16); border:1px solid #ef4444; color:#fecaca; padding:14px; border-radius:8px; font-size:14px; }
+  .err { color:#fca5a5; font-size:12px; margin-top:6px; }
+  .off-card-list { display:flex; flex-direction:column; gap:10px; margin-top:10px; }
+  .off-card { background:#0f172a; border:1px solid #334155; border-radius:10px; overflow:hidden; }
+  .off-card.open { border-color:#38bdf8; }
+  .off-card-header { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:13px 14px; cursor:pointer; background:#162033; user-select:none; }
+  .off-card-left { display:flex; flex-direction:column; gap:3px; min-width:0; }
+  .off-card-acc { font-size:15px; font-weight:700; color:#38bdf8; }
+  .off-card-name { font-size:13px; color:#f8fafc; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .off-card-right { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+  .off-card-chevron { font-size:12px; color:#94a3b8; transition:transform 0.2s ease; }
+  .off-card.open .off-card-chevron { transform:rotate(180deg); color:#38bdf8; }
+  .off-card-body { display:none; padding:12px 14px; border-top:1px solid #334155; background:#0f172a; }
+  .off-card.open .off-card-body { display:block; }
+  .off-detail-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; font-size:13px; }
+  .off-detail-item { background:#162033; border:1px solid #243247; border-radius:6px; padding:8px 10px; }
+  .off-detail-item.full-width { grid-column:1 / -1; }
+  .off-detail-lbl { font-size:11px; color:#94a3b8; margin-bottom:3px; }
+  .off-detail-val { font-size:13px; font-weight:600; color:#f8fafc; word-break:break-word; }
+  .off-call-btn { display:inline-flex; align-items:center; gap:6px; background:#16a34a; color:#ffffff; text-decoration:none; padding:6px 12px; border-radius:6px; font-weight:700; font-size:13px; margin-top:2px; }
+  .badge { padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700; }
+  .b-act { background:rgba(34,197,94,0.18); color:#4ade80; }
+  .b-ovr { background:rgba(239,68,68,0.2); color:#fca5a5; }
+  .arrears-white { color:#f8fafc; font-weight:700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <h2 id="cName"></h2>
+    <div class="meta" id="cMeta"></div>
+  </div>
+  <div id="expiredPanel" class="expired-box" style="display:none;"></div>
+  <div id="loginPanel" class="box" style="display:none;">
+    <h3 style="margin:0 0 10px; color:#38bdf8;">Officer Login</h3>
+    <label>Username</label>
+    <input type="text" id="uInp" autocomplete="username" />
+    <label>Password</label>
+    <input type="password" id="pInp" autocomplete="current-password" />
+    <button type="button" onclick="doLogin()">Login</button>
+    <div class="err" id="lErr"></div>
+  </div>
+  <div id="dataPanel" class="box" style="display:none;">
+    <label>ID No (NIC) හෝ Contract No ගසා සොයන්න</label>
+    <input type="text" id="sInp" placeholder="ID No හෝ Contract No..." oninput="renderList()" />
+    <div id="cardList" class="off-card-list"></div>
+  </div>
+</div>
+<script>
+const SNAP = {"companyName":"P&T Wijesinghe Investment (Private) Limited","createdDate":"2026-12-17","expiresDate":"2026-12-27","ttlDays":10,"username":"janakaj","password":"1234","records":[{"accNo":"PT000217","nic":"922792887V","name":"Mr. R.G.Jinesh Kumara Rajapaksha","contact":"779627946","address":"8/2,Saru Bima,Unagalawehera.","dueDate":"2026-04-03","paidDate":"-","arrearsAmount":20500,"arrearsWeeksDec":3.78,"status":"PERIOD OVER"},{"accNo":"PT000223","nic":"198374105012","name":"Mrs. R.G.Sunethra Lakmini","contact":"761952205","address":"177/6,3 Canel,Palugasdamana,","dueDate":"2026-04-17","paidDate":"-","arrearsAmount":19800,"arrearsWeeksDec":7.31,"status":"PERIOD OVER"},{"accNo":"PT000236","nic":"828371096v","name":"Mr. W.M.D.Irangani Wickramasinghe","contact":"741571714","address":"At The Post Office,Unagalawehera","dueDate":"2026-04-10","paidDate":"-","arrearsAmount":63500,"arrearsWeeksDec":11.72,"status":"PERIOD OVER"},{"accNo":"PT000239","nic":"198856700628","name":"Mrs. N.P.G.D.Niranjala Kumari","contact":"-","address":"412,RB 03 Canel,Palugasdamana,","dueDate":"2026-06-12","paidDate":"-","arrearsAmount":46500,"arrearsWeeksDec":4.29,"status":"PERIOD OVER"},{"accNo":"PT000257","nic":"876494370V","name":"Mrs. B.M.N.M.Rathnayake","contact":"766835250","address":"110,Una Wewa,Sewanapitiya","dueDate":"2026-05-29","paidDate":"-","arrearsAmount":254600,"arrearsWeeksDec":11.75,"status":"PERIOD OVER"},{"accNo":"PT000276","nic":"200072503341","name":"Mrs. MRS.M.A.Thushani Lakshika","contact":"740782711","address":"16,Shanthipura,Unagalawehera,","dueDate":"2026-10-02","paidDate":"-","arrearsAmount":21800,"arrearsWeeksDec":4.02,"status":"PERIOD OVER"},{"accNo":"PT000281","nic":"875830687V","name":"Mrs. P.G.D.A.S.Alosias.","contact":"767525112","address":"412,RB 03 Canel,Palugasdamana,","dueDate":"2026-10-02","paidDate":"2026-12-11","arrearsAmount":37000,"arrearsWeeksDec":4.55,"status":"PERIOD OVER"},{"accNo":"PT000282","nic":"75583111v","name":"Mrs. M.V.D.P.Niroshini","contact":"778388861","address":"122/1,Palugasdamana,","dueDate":"2026-10-19","paidDate":"2026-12-04","arrearsAmount":35400,"arrearsWeeksDec":2.18,"status":"PERIOD OVER"},{"accNo":"PT000288","nic":"707430770V","name":"Mrs.P.G.Suwineetha","contact":"778066675","address":"176,3 Canel Palugasdamana,Polonnaruwa","dueDate":"2026-10-02","paidDate":"2026-12-04","arrearsAmount":40500,"arrearsWeeksDec":7.48,"status":"PERIOD OVER"},{"accNo":"PT000289","nic":"7482002077","name":"Mrs. MRS..S.A.M.Mallika Siriwardhana","contact":"741384637","address":"53/1,Sarubima,Unagalawehera,Polonnaruwa","dueDate":"2026-10-23","paidDate":"2026-12-16","arrearsAmount":15400,"arrearsWeeksDec":2.84,"status":"PERIOD OVER"},{"accNo":"PT000290","nic":"865661991v","name":"MRS.S.S.S.Pathima","contact":"722680524","address":"79/52,Hijra Mawatha,kaduruwelapolonnaruwa","dueDate":"2026-08-07","paidDate":"-","arrearsAmount":27000,"arrearsWeeksDec":1.31,"status":"PERIOD OVER"},{"accNo":"PT000294","nic":"199571103915","name":"MRS.I.K.S.Mihirani","contact":"740735706","address":"Chandana Pikuna,Unagalawehera,Polonnaruwa","dueDate":"2026-12-11","paidDate":"2026-12-04","arrearsAmount":4916.67,"arrearsWeeksDec":0.91,"status":"ACTIVE"},{"accNo":"PT000296","nic":"856403963v","name":"Mrs. P.Dinusha Sandamali","contact":"775908135","address":"105,Kurunduwaththa 01,Polonnaruwa","dueDate":"2026-12-11","paidDate":"2026-12-11","arrearsAmount":4500,"arrearsWeeksDec":0.83,"status":"ACTIVE"},{"accNo":"PT000299","nic":"857493826v","name":"Mrs. Mrs.S.M.N.Sandamali Suraveera","contact":"789617072","address":"325,Monarathenna,Palugasdamana,Polonnaruwa","dueDate":"2026-12-18","paidDate":"2026-12-11","arrearsAmount":8476.18,"arrearsWeeksDec":1.56,"status":"ACTIVE"},{"accNo":"PT000300","nic":"195358501425","name":"Mrs.W.D.Mallika","contact":"704177354","address":"177/1,3 Canel,Palugasdamana,Polonnaruwa.","dueDate":"2026-12-04","paidDate":"2026-12-04","arrearsAmount":6916.67,"arrearsWeeksDec":1.28,"status":"ACTIVE"},{"accNo":"PT000304","nic":"197935305228","name":"Mr. R.R.C.L.Jayathilaka","contact":"770895263","address":"5/18,monarathenna,palugasdamana,Polonnaruwa","dueDate":"2026-12-18","paidDate":"2026-12-11","arrearsAmount":2769.64,"arrearsWeeksDec":0.68,"status":"ACTIVE"},{"accNo":"PT000306","nic":"802723059v","name":"Mrs. MRS.K.A.N.Sandun Kumari Jayarathna","contact":"705612611","address":"63/11,Sewagama,Polonnaruwa","dueDate":"2026-12-11","paidDate":"2026-12-04","arrearsAmount":5166.67,"arrearsWeeksDec":0.95,"status":"ACTIVE"},{"accNo":"PT000308","nic":"987080450v","name":"Mrs. MRS.P.G.Maleesha Maduwanthi Herath","contact":"784880174","address":"103,Sarubima,Unagalawehera,Polonnaruwa","dueDate":"2026-12-11","paidDate":"2026-12-04","arrearsAmount":4000,"arrearsWeeksDec":0.74,"status":"ACTIVE"},{"accNo":"PT000310","nic":"746171455v","name":"MRS.D.R.P.Pethaliyagoda","contact":"719844020","address":"271/3,3 Canel,Palugasdamana,Polonnaruwa","dueDate":"2026-12-18","paidDate":"2026-12-11","arrearsAmount":3142.86,"arrearsWeeksDec":0.58,"status":"ACTIVE"},{"accNo":"PT000311","nic":"785830687v","name":"Mrs. N.P.G.N.Shyama Kumari","contact":"767525112","address":"412,RB 3,Palugasdamana,Polonnaruwa","dueDate":"2026-12-18","paidDate":"2026-12-11","arrearsAmount":904.76,"arrearsWeeksDec":0.17,"status":"ACTIVE"},{"accNo":"PT000313","nic":"196970000607","name":"Mrs. Mrs.H.G.H.Champika Kumari","contact":"714686482","address":"30,Dharmasirigama,Dalukana,Polonnaruwa","dueDate":"2026-12-18","paidDate":"2026-12-13","arrearsAmount":0,"arrearsWeeksDec":0,"status":"ACTIVE"},{"accNo":"PT000314","nic":"197577104523","name":"Mrs. MRS.N.M.Kanthi Nawarathne","contact":"758945423","address":"At The Temple,Unagalawehera,Polonnaruwa","dueDate":"2026-12-04","paidDate":"2026-12-04","arrearsAmount":6083.33,"arrearsWeeksDec":1.12,"status":"ACTIVE"},{"accNo":"PT000315","nic":"200481104950","name":"Mrs. MRS.D.M.N.K.Dananji Dissanayaka","contact":"762719706","address":"Chandana Pokuna,Unagalawehera.Polonnaruwa","dueDate":"2026-12-04","paidDate":"2026-12-04","arrearsAmount":8083.33,"arrearsWeeksDec":1.49,"status":"ACTIVE"},{"accNo":"PT000316","nic":"583602860v","name":"Mr.L.G.U.pathmasiri","contact":"778728210","address":"71,South,Manampitiya,Polonnaruwa","dueDate":"2026-12-18","paidDate":"2026-12-04","arrearsAmount":18566.76,"arrearsWeeksDec":0.86,"status":"ACTIVE"},{"accNo":"PT000320","nic":"790071484V","name":"MR.G.P.O.C.Karunarathna","contact":"773105720","address":"Omal motores,main street,Medirigiriya","dueDate":"2026-12-18","paidDate":"2026-12-14","arrearsAmount":0,"arrearsWeeksDec":0,"status":"ACTIVE"},{"accNo":"PT000322","nic":"871963622V","name":"Mr.M.M.T.Morayas","contact":"761851042","address":"48/A,1 Nishshankamallapura,Polonnaruwa","dueDate":"2026-12-25","paidDate":"2026-12-12","arrearsAmount":15857.14,"arrearsWeeksDec":2.54,"status":"ACTIVE"},{"accNo":"PT000324","nic":"817511813v","name":"Mrs. MRS.T.W.Wijitha Wasanthi Kumari","contact":"777269682","address":"36,Sarubima,Unagalawehera,Polonnaruwa","dueDate":"2026-12-18","paidDate":"2026-12-11","arrearsAmount":3892.86,"arrearsWeeksDec":0.72,"status":"ACTIVE"},{"accNo":"PT000325","nic":"948372711v","name":"Mrs. DONA SANDAMALI NISHADI KUMARAGE","contact":"755911401","address":"860,Shanthipua,Unagalawehera,Polonnaruwa.","dueDate":"2026-12-11","paidDate":"2026-11-28","arrearsAmount":4916.67,"arrearsWeeksDec":0.91,"status":"ACTIVE"},{"accNo":"PT000326","nic":"790071484V","name":"MR.G.P.O.C.Karunarathna","contact":"773105720","address":"Omal motores,main street,Medirigiriya","dueDate":"2026-12-18","paidDate":"2026-12-14","arrearsAmount":19285.71,"arrearsWeeksDec":0.86,"status":"ACTIVE"},{"accNo":"PT000327","nic":"200163902745","name":"Mrs. A.A.Shanika Dilrukshi Deepamala","contact":"0779070893","address":"100,Sarbima,Unagalawehewra,Polonnaruwa","dueDate":"2026-12-18","paidDate":"2026-12-11","arrearsAmount":4059.52,"arrearsWeeksDec":0.75,"status":"ACTIVE"},{"accNo":"PT000328","nic":"656273534v","name":"Mrs.G.G.Sujatha","contact":"703662959","address":"425/1,3 Canel,Palugasdamana,Polonnaruwa","dueDate":"2026-12-11","paidDate":"2026-12-04","arrearsAmount":3750,"arrearsWeeksDec":0.78,"status":"ACTIVE"},{"accNo":"PT000329","nic":"905641581v","name":"Mr. Mrs.K.D.G.Dulmini Sewwandi","contact":"763090670","address":"178,RB 3 Canel,Palugasdamana,Polonnaruwa","dueDate":"2026-12-18","paidDate":"2026-12-11","arrearsAmount":3257.14,"arrearsWeeksDec":0.68,"status":"ACTIVE"},{"accNo":"PT000330","nic":"845260699v","name":"Mrs.M.G.Chandani","contact":"761434894","address":"03/04,Dalukana,Manampitiya,Polonnaruwa","dueDate":"2026-12-18","paidDate":"2026-12-13","arrearsAmount":11071.43,"arrearsWeeksDec":0.4,"status":"ACTIVE"},{"accNo":"PT000331","nic":"786482640v","name":"Mr. RANASINGHE MUDIYANSELAGE NILANTHI PUSHPAMALA SIRIWARDHANA","contact":"768087093","address":"81,Sarubima,Unagalawehera,","dueDate":"2026-12-18","paidDate":"2026-12-11","arrearsAmount":4309.52,"arrearsWeeksDec":0.8,"status":"ACTIVE"},{"accNo":"PT000332","nic":"198553101372","name":"Mrs. Ms.G.D.G.M.Priyadarshani","contact":"768867172","address":"102,Mslim Kolaniya Para,Bata 3, Kduruwela","dueDate":"2026-12-11","paidDate":"2026-12-11","arrearsAmount":3250,"arrearsWeeksDec":0.95,"status":"ACTIVE"},{"accNo":"PT000333","nic":"197830400123","name":"Mr.S.M.B.Alokawaththa","contact":"753256660","address":"494/1,Watadagaya Road,Medirigiriya","dueDate":"2026-12-18","paidDate":"2026-12-11","arrearsAmount":8571.43,"arrearsWeeksDec":1.32,"status":"ACTIVE"},{"accNo":"PT000334","nic":"887234466v","name":"Mrs. MR.P.H.Priyanthi Kumari","contact":"740026096","address":"39/1,Sarubima,Unagalawehera.Polonnaruwa","dueDate":"2026-12-18","paidDate":"2026-12-11","arrearsAmount":6814.29,"arrearsWeeksDec":0.84,"status":"ACTIVE"},{"accNo":"PT000335","nic":"790071484V","name":"Mr. MR.G.P.O.C.Karunarathna","contact":"773105720","address":"Omal motores,main street,Medirigiriya","dueDate":"2026-12-18","paidDate":"2026-12-14","arrearsAmount":12857.14,"arrearsWeeksDec":0.86,"status":"ACTIVE"},{"accNo":"PT000336","nic":"822670741V","name":"Mr. MANNAWA ARACHCHIGE NAYANAKANTHA SENARATHNA","contact":"-","address":"NO-3A,DALUKANA,MANAMPITIYA","dueDate":"2026-12-18","paidDate":"2026-12-13","arrearsAmount":6428.57,"arrearsWeeksDec":0.86,"status":"ACTIVE"},{"accNo":"PT000337","nic":"745064329v","name":"Mrs. MRS.P.H.Irangani Munaweera","contact":"776032161","address":"360/2,Kurunduwaththa,Palugasdamana,","dueDate":"2026-12-18","paidDate":"2026-12-11","arrearsAmount":6889.29,"arrearsWeeksDec":0.85,"status":"ACTIVE"},{"accNo":"PT000338","nic":"827560740V","name":"Mrs. MRS.N.M.Dilhani Nawarathna","contact":"764503093","address":"1091/1,Unagalawehera,polonnaruwa","dueDate":"2026-12-18","paidDate":"2026-12-11","arrearsAmount":4559.52,"arrearsWeeksDec":0.84,"status":"ACTIVE"},{"accNo":"PT000339","nic":"198919804668","name":"Mr. Mrs.S.M.Anula Kumarihami","contact":"752191710","address":"175/2,3 Canel,Palugasdamana,","dueDate":"2026-12-17","paidDate":"-","arrearsAmount":5416.67,"arrearsWeeksDec":1,"status":"ACTIVE"},{"accNo":"PT000340","nic":"948404052v","name":"Mr. SIYAMBALAGODA GEDARA INAKSHI SHYAMALI","contact":"781502617","address":"165,Bta 03,Muslim Kolaniya,Kaduruwela,","dueDate":"2026-12-18","paidDate":"-","arrearsAmount":0,"arrearsWeeksDec":0,"status":"ACTIVE"}]};
+function pad2(n){ return String(n).padStart(2,"0"); }
+function todayLocal(){ const d=new Date(); return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate()); }
+function fmtRs(n){ return "Rs. " + Number(n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function esc(s){ return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function toggleCard(el){ if(el) el.classList.toggle("open"); }
+document.getElementById("cName").textContent = SNAP.companyName || "Collection Officer View";
+document.getElementById("cMeta").textContent = "Generated: " + SNAP.createdDate + " | Expires in " + SNAP.ttlDays + " days (" + SNAP.expiresDate + ")";
+if (todayLocal() > SNAP.expiresDate) {
+  document.getElementById("expiredPanel").style.display = "block";
+  document.getElementById("expiredPanel").innerHTML = "<strong>⚠ Link Expired (" + esc(SNAP.expiresDate) + ")</strong><br/>මෙම Officer View link එක දින " + esc(SNAP.ttlDays) + "කින් පසු expire වී ඇත. කරුණාකර අලුත් link එකක් ලබාගන්න.";
+} else {
+  document.getElementById("loginPanel").style.display = "block";
+}
+function doLogin(){
+  const u = (document.getElementById("uInp").value||"").trim();
+  const p = (document.getElementById("pInp").value||"").trim();
+  if (u === SNAP.username && p === SNAP.password) {
+    document.getElementById("loginPanel").style.display = "none";
+    document.getElementById("dataPanel").style.display = "block";
+    renderList();
+  } else {
+    document.getElementById("lErr").textContent = "Username හෝ Password වැරදියි.";
+  }
+}
+function renderList(){
+  const q = (document.getElementById("sInp").value||"").trim().toLowerCase();
+  const rows = (SNAP.records||[]).filter(r => !q || r.accNo.toLowerCase().includes(q) || r.nic.toLowerCase().includes(q) || r.name.toLowerCase().includes(q));
+  const listEl = document.getElementById("cardList");
+  listEl.innerHTML = rows.length ? rows.map(r => {
+    const b = r.status === "PERIOD OVER" ? '<span class="badge b-ovr">PERIOD OVER</span>' : '<span class="badge b-act">ACTIVE</span>';
+    const ageStr = r.arrearsWeeksDec > 0 ? r.arrearsWeeksDec.toFixed(2) + " wk" : "-";
+    const cleanPhone = String(r.contact || "").replace(/[^0-9+]/g, "");
+    const phoneHtml = cleanPhone ? '<a class="off-call-btn" href="tel:' + esc(cleanPhone) + '">📞 ' + esc(r.contact) + '</a>' : esc(r.contact || "-");
+    return '<div class="off-card" onclick="toggleCard(this)">' +
+      '<div class="off-card-header">' +
+        '<div class="off-card-left">' +
+          '<div class="off-card-acc">' + esc(r.accNo) + '</div>' +
+          '<div class="off-card-name">' + esc(r.name) + '</div>' +
+        '</div>' +
+        '<div class="off-card-right">' +
+          b +
+          '<span class="off-card-chevron">▼</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="off-card-body">' +
+        '<div class="off-detail-grid">' +
+          '<div class="off-detail-item"><div class="off-detail-lbl">ID No (NIC)</div><div class="off-detail-val">' + esc(r.nic) + '</div></div>' +
+          '<div class="off-detail-item"><div class="off-detail-lbl">Phone (Tap to Call)</div><div class="off-detail-val">' + phoneHtml + '</div></div>' +
+          '<div class="off-detail-item"><div class="off-detail-lbl">Due Date</div><div class="off-detail-val">' + esc(r.dueDate) + '</div></div>' +
+          '<div class="off-detail-item"><div class="off-detail-lbl">Paid Date</div><div class="off-detail-val">' + esc(r.paidDate) + '</div></div>' +
+          '<div class="off-detail-item"><div class="off-detail-lbl">Arrears Amount</div><div class="off-detail-val arrears-white">' + fmtRs(r.arrearsAmount) + '</div></div>' +
+          '<div class="off-detail-item"><div class="off-detail-lbl">Arrears Age</div><div class="off-detail-val arrears-white">' + esc(ageStr) + '</div></div>' +
+          '<div class="off-detail-item full-width"><div class="off-detail-lbl">Address (ලිපිනය)</div><div class="off-detail-val">' + esc(r.address) + '</div></div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }).join("") : '<div style="text-align:center; color:#94a3b8; padding:16px;">ගැලපෙන ගිණුම් හමු නොවීය</div>';
+}
+</script>
+</body>
+</html>
