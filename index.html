@@ -1,0 +1,176 @@
+﻿<!DOCTYPE html>
+<html lang="si">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Collection Officer Field View (10-Day Pass)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"Segoe UI",Arial,sans-serif; background:#0f172a; color:#f8fafc; padding:12px; }
+  .box { max-width:720px; margin:0 auto; background:#1e293b; border:1px solid #334155; border-radius:12px; padding:14px; }
+  h2 { margin:0 0 4px; color:#38bdf8; font-size:18px; }
+  .meta { font-size:12px; color:#94a3b8; margin-bottom:14px; }
+  .login-card { background:#0f172a; border:1px solid #334155; border-radius:8px; padding:14px; }
+  label { display:block; font-size:12px; color:#94a3b8; margin-bottom:4px; }
+  input { width:100%; padding:10px 12px; border-radius:8px; border:1px solid #334155; background:#0f172a; color:#f8fafc; margin-bottom:10px; font-size:14px; }
+  button.login-btn { width:100%; padding:11px 14px; border-radius:8px; border:none; background:#38bdf8; color:#0f172a; font-weight:700; cursor:pointer; font-size:14px; }
+  .err { color:#fca5a5; background:rgba(239,68,68,0.15); border:1px solid #ef4444; padding:10px; border-radius:6px; margin-top:10px; display:none; font-size:13px; }
+  .off-card-list { display:flex; flex-direction:column; gap:10px; margin-top:6px; }
+  .off-card { background:#0f172a; border:1px solid #334155; border-radius:10px; overflow:hidden; }
+  .off-card.open { border-color:#38bdf8; }
+  .off-card-header { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:13px 14px; cursor:pointer; background:#162033; user-select:none; }
+  .off-card-left { display:flex; flex-direction:column; gap:3px; min-width:0; }
+  .off-card-acc { font-size:15px; font-weight:700; color:#38bdf8; }
+  .off-card-name { font-size:13px; color:#f8fafc; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .off-card-right { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+  .badge { padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700; }
+  .b-act { background:rgba(34,197,94,0.18); color:#22c55e; }
+  .b-ov { background:rgba(239,68,68,0.2); color:#fca5a5; }
+  .chev { font-size:12px; color:#94a3b8; transition:transform 0.2s; }
+  .off-card.open .chev { transform:rotate(180deg); color:#38bdf8; }
+  .off-card-body { display:none; padding:12px 14px; border-top:1px solid #334155; }
+  .off-card.open .off-card-body { display:block; }
+  .grid { display:grid; grid-template-columns:repeat(2,1fr); gap:9px; }
+  .item { background:#162033; border:1px solid #243247; border-radius:6px; padding:8px 10px; }
+  .item.full { grid-column:1 / -1; }
+  .lbl { font-size:11px; color:#94a3b8; margin-bottom:2px; }
+  .val { font-size:13px; font-weight:600; color:#f8fafc; word-break:break-word; }
+  .pos { color:#22c55e; }
+  .call-btn { display:inline-flex; align-items:center; gap:6px; background:#16a34a; color:#fff; text-decoration:none; padding:7px 12px; border-radius:6px; font-weight:700; font-size:13px; margin-top:2px; }
+  .warn { color:#f59e0b; }
+  .empty { text-align:center; color:#94a3b8; padding:18px; font-size:13px; }
+  .action-row { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .sub-btn { flex:1 1 140px; padding:9px 12px; border-radius:8px; border:1px solid #38bdf8; background:#172554; color:#f8fafc; font-weight:700; font-size:12px; cursor:pointer; }
+  .sub-btn.g-btn { border-color:#f59e0b; background:#451a03; color:#fef3c7; }
+  .drawer-box { display:none; margin-top:10px; background:#162033; border:1px solid #334155; border-radius:8px; padding:10px; }
+  .drawer-box.open { display:block; }
+  table { width:100%; border-collapse:collapse; font-size:12px; margin-top:4px; }
+  th, td { border-bottom:1px solid #243247; padding:6px; text-align:left; }
+  th { color:#38bdf8; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h2>Collection Officer Field View</h2>
+  <div class="meta" id="metaLine"></div>
+  <div id="loginView" class="login-card">
+    <label>Username</label>
+    <input type="text" id="uInp" placeholder="Username" onkeydown="if(event.key==='Enter')doLogin()" />
+    <label>Password</label>
+    <input type="password" id="pInp" placeholder="Password" onkeydown="if(event.key==='Enter')doLogin()" />
+    <button type="button" class="login-btn" onclick="doLogin()">🔓 Login</button>
+    <div class="err" id="errBox"></div>
+  </div>
+  <div id="dataView" style="display:none;">
+    <input type="text" id="qInp" placeholder="ID No (NIC), Contract No හෝ නම සොයන්න..." oninput="renderRows()" />
+    <div id="cardsBody" class="off-card-list"></div>
+  </div>
+</div>
+<script>
+const SNAP = {"createdAt":"2026-12-17","expiresAt":"2026-12-27","auth":{"username":"janakaj","password":"1234"},"records":[{"accNo":"PT000217","startDate":"2025-11-14","fullName":"Mr. R.G.Jinesh Kumara Rajapaksha","nic":"922792887V","phone":"779627946","address":"8/2,Saru Bima,Unagalawehera.","agreedAmount":130000,"loanPeriod":"6 Months (24 Weeks)","months":6,"weeks":24,"weeklyInstallment":5416.666666666667,"fullBalance":20500,"arrearsAmount":20500,"arrearsWeeksDec":3.78,"status":"PERIOD OVER","paymentHistory":[],"guarantors":[]},{"accNo":"PT000223","startDate":"2025-12-19","fullName":"Mrs. R.G.Sunethra Lakmini","nic":"198374105012","phone":"761952205","address":"177/6,3 Canel,Palugasdamana,","agreedAmount":65000,"loanPeriod":"6 Months (24 Weeks)","months":6,"weeks":24,"weeklyInstallment":2708.3333333333335,"fullBalance":19800,"arrearsAmount":19800,"arrearsWeeksDec":7.31,"status":"PERIOD OVER","paymentHistory":[],"guarantors":[]},{"accNo":"PT000236","startDate":"2026-01-16","fullName":"Mr. W.M.D.Irangani Wickramasinghe","nic":"828371096v","phone":"741571714","address":"At The Post Office,Unagalawehera","agreedAmount":130000,"loanPeriod":"6 Months (24 Weeks)","months":6,"weeks":24,"weeklyInstallment":5416.666666666667,"fullBalance":63500,"arrearsAmount":63500,"arrearsWeeksDec":11.72,"status":"PERIOD OVER","paymentHistory":[],"guarantors":[]},{"accNo":"PT000239","startDate":"2026-01-23","fullName":"Mrs. N.P.G.D.Niranjala Kumari","nic":"198856700628","phone":"","address":"412,RB 03 Canel,Palugasdamana,","agreedAmount":260000,"loanPeriod":"6 Months (24 Weeks)","months":6,"weeks":24,"weeklyInstallment":10833.333333333334,"fullBalance":46500,"arrearsAmount":46500,"arrearsWeeksDec":4.29,"status":"PERIOD OVER","paymentHistory":[],"guarantors":[]},{"accNo":"PT000257","startDate":"2026-03-06","fullName":"Mrs. B.M.N.M.Rathnayake","nic":"876494370V","phone":"766835250","address":"110,Una Wewa,Sewanapitiya","agreedAmount":520000,"loanPeriod":"6 Months (24 Weeks)","months":6,"weeks":24,"weeklyInstallment":21666.666666666668,"fullBalance":254600,"arrearsAmount":254600,"arrearsWeeksDec":11.75,"status":"PERIOD OVER","paymentHistory":[],"guarantors":[]},{"accNo":"PT000276","startDate":"2026-05-15","fullName":"Mrs. MRS.M.A.Thushani Lakshika","nic":"200072503341","phone":"740782711","address":"16,Shanthipura,Unagalawehera,","agreedAmount":130000,"loanPeriod":"6 Months (24 Weeks)","months":6,"weeks":24,"weeklyInstallment":5416.666666666667,"fullBalance":21800,"arrearsAmount":21800,"arrearsWeeksDec":4.02,"status":"PERIOD OVER","paymentHistory":[],"guarantors":[]},{"accNo":"PT000281","startDate":"2026-05-22","fullName":"Mrs. P.G.D.A.S.Alosias.","nic":"875830687V","phone":"767525112","address":"412,RB 03 Canel,Palugasdamana,","agreedAmount":195000,"loanPeriod":"6 Months (24 Weeks)","months":6,"weeks":24,"weeklyInstallment":8125,"fullBalance":37000,"arrearsAmount":37000,"arrearsWeeksDec":4.55,"status":"PERIOD OVER","paymentHistory":[{"date":"2026-12-11","amount":5000,"principalPart":3846,"interestPart":1154,"paymentAccount":"BANK"}],"guarantors":[]},{"accNo":"PT000282","startDate":"2026-06-01","fullName":"Mrs. M.V.D.P.Niroshini","nic":"75583111v","phone":"778388861","address":"122/1,Palugasdamana,","agreedAmount":390000,"loanPeriod":"6 Months (24 Weeks)","months":6,"weeks":24,"weeklyInstallment":16250,"fullBalance":35400,"arrearsAmount":35400,"arrearsWeeksDec":2.18,"status":"PERIOD OVER","paymentHistory":[{"date":"2026-12-04","amount":35000,"principalPart":26923,"interestPart":8077,"paymentAccount":"CASH"}],"guarantors":[]},{"accNo":"PT000288","startDate":"2026-06-12","fullName":"Mrs.P.G.Suwineetha","nic":"707430770V","phone":"778066675","address":"176,3 Canel Palugasdamana,Polonnaruwa","agreedAmount":130000,"loanPeriod":"6 Months (24 Weeks)","months":6,"weeks":24,"weeklyInstallment":5416.666666666667,"fullBalance":40500,"arrearsAmount":40500,"arrearsWeeksDec":7.48,"status":"PERIOD OVER","paymentHistory":[{"date":"2026-12-04","amount":4000,"principalPart":3077,"interestPart":923,"paymentAccount":"CASH"}],"guarantors":[]},{"accNo":"PT000289","startDate":"2026-06-12","fullName":"Mrs. MRS..S.A.M.Mallika Siriwardhana","nic":"7482002077","phone":"741384637","address":"53/1,Sarubima,Unagalawehera,Polonnaruwa","agreedAmount":130000,"loanPeriod":"6 Months (24 Weeks)","months":6,"weeks":24,"weeklyInstallment":5416.666666666667,"fullBalance":15400,"arrearsAmount":15400,"arrearsWeeksDec":2.84,"status":"PERIOD OVER","paymentHistory":[{"date":"2026-12-11","amount":8000,"principalPart":6154,"interestPart":1846,"paymentAccount":"CASH"},{"date":"2026-12-16","amount":3000,"principalPart":2308,"interestPart":692,"paymentAccount":"CASH"}],"guarantors":[]},{"accNo":"PT000290","startDate":"2026-06-19","fullName":"MRS.S.S.S.Pathima","nic":"865661991v","phone":"722680524","address":"79/52,Hijra Mawatha,kaduruwelapolonnaruwa","agreedAmount":165000,"loanPeriod":"2 Months (8 Weeks)","months":2,"weeks":8,"weeklyInstallment":20625,"fullBalance":27000,"arrearsAmount":27000,"arrearsWeeksDec":1.31,"status":"PERIOD OVER","paymentHistory":[],"guarantors":[]},{"accNo":"PT000294","startDate":"2026-07-03","fullName":"MRS.I.K.S.Mihirani","nic":"199571103915","phone":"740735706","address":"Chandana Pikuna,Unagalawehera,Polonnaruwa","agreedAmount":130000,"loanPeriod":"6 Months (24 Weeks)","months":6,"weeks":24,"weeklyInstallment":5416.666666666667,"fullBalance":32000,"arrearsAmount":4916.67,"arrearsWeeksDec":0.91,"status":"ACTIVE","paymentHistory":[{"date":"2026-12-04","amount":6000,"principalPart":4615,"interestPart":1385,"paymentAccount":"CASH"}],"guarantors":[]},{"accNo":"PT000296","startDate":"2026-07-17","fullName":"Mrs. P.Dinusha Sandamali","nic":"856403963v","phone":"775908135","address":"105,Kurunduwaththa 01,Polonnaruwa","agreedAmount":130000,"loanPeriod":"6 Months (24 Weeks)","months":6,"weeks":24,"weeklyInstallment":5416.666666666667,"fullBalance":37000,"arrearsAmount":4500,"arrearsWeeksDec":0.83,"status":"ACTIVE","paymentHistory":[{"date":"2026-12-11","amount":5500,"principalPart":4231,"interestPart":1269,"paymentAccount":"BANK"}],"guarantors":[]},{"accNo":"PT000299","startDate":"2026-07-24","fullName":"Mrs. Mrs.S.M.N.Sandamali Suraveera","nic":"857493826v","phone":"789617072","address":"325,Monarathenna,Palugasdamana,Polonnaruwa","agreedAmount":130000,"loanPeriod":"6 Months (24 Weeks)","months":6,"weeks":24,"weeklyInstallment":5416.666666666667,"fullBalance":25499.99,"arrearsAmount":8476.18,"arrearsWeeksDec":1.56,"status":"ACTIVE","paymentHistory":[{"date":"2026-12-04","amount":5500,"principalPart":4231,"interestPart":1269,"paymentAccount":"CASH"},{"date":"2026-12-11","amount":5500.01,"principalPart":4231.01,"interestPart":1269,"paymentAccount":"BANK"}],"guarantors":[]},{"accNo":"PT000300","startDate":"2026-07-24","fullName":"Mrs.W.D.Mallika","nic":"195358501425","phone":"704177354","address":"177/1,3 Canel,Palugasdamana,Polonnaruwa.","agreedAmount":130000,"loanPeriod":"6 Months (24 Weeks)","months":6,"weeks":24,"weeklyInstallment":5416.666666666667,"fullBalance":34000,"arrearsAmount":6916.67,"arrearsWeeksDec":1.28,"status":"ACTIVE","paymentHistory":[{"date":"2026-12-04","amount":5500,"principalPart":4231,"interestPart":1269,"paymentAccount":"CASH"}],"guarantors":[]},{"accNo":"PT000304","startDate":"2026-07-31","fullName":"Mr. R.R.C.L.Jayathilaka","nic":"197935305228","phone":"770895263","address":"5/18,monarathenna,palugasdamana,Polonnaruwa","agreedAmount":97500,"loanPeriod":"6 Months (24 Weeks)","months":6,"weeks":24,"weeklyInstallment":4062.5,"fullBalance":19600,"arrearsAmount":2769.64,"arrearsWeeksDec":0.68,"status":"ACTIVE","paymentHistory":[{"date":"2026-12-04","amount":4100,"principalPart":3154,"interestPart":946,"paymentAccount":"CASH"},{"date":"2026-12-11","amount":4100,"principalPart":3154,"interestPart":946,"paymentAccount":"BANK"}],"guarantors":[]},{"accNo":"PT000306","startDate":"2026-08-07","fullName":"Mrs. MRS.K.A.N.Sandun Kumari Jayarathna","nic":"802723059v","phone":"705612611","address":"63/11,Sewagama,Polonnaruwa","agreedAmount":130000,"loanPeriod":"6 Months (24 Weeks)","months":6,"weeks":24,"weeklyInstallment":5416.666666666667,"fullBalance":48500,"arrearsAmount":5166.67,"arrearsWeeksDec":0.95,"status":"ACTIVE","paymentHistory":[{"date":"2026-12-04","amount":5500,"principalPart":4231,"interestPart":1269,"paymentAccount":"CASH"}],"guarantors":[]},{"accNo":"PT000308","startDate":"2026-08-07","fullName":"Mrs. MRS.P.G.Maleesha Maduwanthi Herath","nic":"987080450v","phone":"784880174","address":"103,Sarubima,Unagalawehera,Polonnaruwa","agreedAmount":130000,"loanPeriod":"6 Months (24 Weeks)","months":6,"weeks":24,"weeklyInstallment":5416.666666666667,"fullBalance":36500,"arrearsAmount":4000,"arrearsWeeksDec":0.74,"status":"ACTIVE","paymentHistory":[{"date":"2026-12-04","amount":5500,"principalPart":4231,"interestPart":1269,"paymentAccount":"CASH"}],"guarantors":[]},{"accNo":"PT000310","startDate":"2026-08-07","fullName":"MRS.D.R.P.Pethaliyagoda","nic":"746171455v","phone":"719844020","address":"271/3,3 Canel,Palugasdamana,Polonnaruwa","agreedAmount":130000,"loanPeriod":"6 Months (24 Weeks)","months":6,"weeks":24,"weeklyInstallment":5416.666666666667,"fullBalance":31000,"arrearsAmount":3142.86,"arrearsWeeksDec":0.58,"status":"ACTIVE","paymentHistory":[{"date":"2026-12-04","amount":5500,"principalPart":4231,"interestPart":1269,"paymentAccount":"CASH"},{"date":"2026-12-11","amount":5500,"principalPart":4231,"interestPart":1269,"paymentAccount":"BANK"}],"guarantors":[]},{"accNo":"PT000311","startDate":"2026-08-17","fullName":"Mrs. N.P.G.N.Shyama Kumari","nic":"785830687v","phone":"767525112","address":"412,RB 3,Palugasdamana,Polonnaruwa","agreedAmount":130000,"loanPeriod":"6 Months (24 Weeks)","months":6,"weeks":24,"weeklyInstallment":5416.666666666667,"fullBalance":36500,"arrearsAmount":904.76,"arrearsWeeksDec":0.17,"status":"ACTIVE","paymentHistory":[{"date":"2026-12-04","amount":5500,"principalPart":4231,"interestPart":1269,"paymentAccount":"CASH"},{"date":"2026-12-11","amount":5500,"principalPart":4231,"interestPart":1269,"paymentAccount":"CASH"}],"guarantors":[]},{"accNo":"PT000313","startDate":"2026-08-21","fullName":"Mrs. Mrs.H.G.H.Champika Kumari","nic":"196970000607","phone":"714686482","address":"30,Dharmasirigama,Dalukana,Polonnaruwa","agreedAmount":93750,"loanPeriod":"5 Months (20 Weeks)","months":5,"weeks":20,"weeklyInstallment":4687.5,"fullBalance":13750,"arrearsAmount":0,"arrearsWeeksDec":0,"status":"ACTIVE","paymentHistory":[{"date":"2026-12-04","amount":5000,"principalPart":4000,"interestPart":1000,"paymentAccount":"CASH"},{"date":"2026-12-13","amount":5000,"principalPart":4000,"interestPart":1000,"paymentAccount":"CASH"}],"guarantors":[]},{"accNo":"PT000314","startDate":"2026-08-28","fullName":"Mrs. MRS.N.M.Kanthi Nawarathne","nic":"197577104523","phone":"758945423","address":"At The Temple,Unagalawehera,Polonnaruwa","agreedAmount":130000,"loanPeriod":"6 Months (24 Weeks)","months":6,"weeks":24,"weeklyInstallment":5416.666666666667,"fullBalance":76500,"arrearsAmount":6083.33,"arrearsWeeksDec":1.12,"status":"ACTIVE","paymentHistory":[{"date":"2026-12-04","amount":2500,"principalPart":1923,"interestPart":577,"paymentAccount":"CASH"}],"guarantors":[]},{"accNo":"PT000315","startDate":"2026-08-28","fullName":"Mrs. MRS.D.M.N.K.Dananji Dissanayaka","nic":"200481104950","phone":"762719706","address":"Chandana Pokuna,Unagalawehera.Polonnaruwa","agreedAmount":130000,"loanPeriod":"6 Months (24 Weeks)","months":6,"weeks":24,"weeklyInstallment":5416.666666666667,"fullBalance":78500,"arrearsAmount":8083.33,"arrearsWeeksDec":1.49,"status":"ACTIVE","paymentHistory":[{"date":"2026-12-04","amount":3000,"principalPart":2308,"interestPart":692,"paymentAccount":"CASH"}],"guarantors":[]},{"accNo":"PT000316","startDate":"2026-09-04","fullName":"Mr.L.G.U.pathmasiri","nic":"583602860v","phone":"778728210","address":"71,South,Manampitiya,Polonnaruwa","agreedAmount":520000,"loanPeriod":"6 Months (24 Weeks)","months":6,"weeks":24,"weeklyInstallment":21666.666666666668,"fullBalance":216662,"arrearsAmount":18566.76,"arrearsWeeksDec":0.86,"status":"ACTIVE","paymentHistory":[{"date":"2026-12-04","amount":21667,"principalPart":16667,"interestPart":5000,"paymentAccount":"CASH"},{"date":"2026-12-04","amount":21667,"principalPart":16667,"interestPart":5000,"paymentAccount":"BANK"}],"guarantors":[]},{"accNo":"PT000320","startDate":"2026-11-09","fullName":"MR.G.P.O.C.Karunarathna","nic":"790071484V","phone":"773105720","address":"Omal motores,main street,Medirigiriya","agreedAmount":600000,"loanPeriod":"4 Months (16 Weeks)","months":4,"weeks":16,"weeklyInstallment":37500,"fullBalance":112500,"arrearsAmount":0,"arrearsWeeksDec":0,"status":"ACTIVE","paymentHistory":[{"date":"2026-12-04","amount":37500,"principalPart":31250,"interestPart":6250,"paymentAccount":"CASH"},{"date":"2026-12-14","amount":37500,"principalPart":31250,"interestPart":6250,"paymentAccount":"CASH"}],"guarantors":[]},{"accNo":"PT000322","startDate":"2026-10-02","fullName":"Mr.M.M.T.Morayas","nic":"871963622V","phone":"761851042","address":"48/A,1 Nishshankamallapura,Polonnaruwa","agreedAmount":125000,"loanPeriod":"5 Months (20 Weeks)","months":5,"weeks":20,"weeklyInstallment":6250,"fullBalance":73000,"arrearsAmount":15857.14,"arrearsWeeksDec":2.54,"status":"ACTIVE","paymentHistory":[{"date":"2026-11-28","amount":6500,"principalPart":5200,"interestPart":1300,"paymentAccount":"CASH"},{"date":"2026-12-05","amount":6500,"principalPart":5200,"interestPart":1300,"paymentAccount":"CASH"},{"date":"2026-12-12","amount":6500,"principalPart":5200,"interestPart":1300,"paymentAccount":"BANK"}],"guarantors":[]},{"accNo":"PT000324","startDate":"2026-10-09","fullName":"Mrs. MRS.T.W.Wijitha Wasanthi Kumari","nic":"817511813v","phone":"777269682","address":"36,Sarubima,Unagalawehera,Polonnaruwa","agreedAmount":130000,"loanPeriod":"6 Months (24 Weeks)","months":6,"weeks":24,"weeklyInstallment":5416.666666666667,"fullBalance":80500,"arrearsAmount":3892.86,"arrearsWeeksDec":0.72,"status":"ACTIVE","paymentHistory":[{"date":"2026-12-04","amount":5500,"principalPart":4231,"interestPart":1269,"paymentAccount":"CASH"},{"date":"2026-12-11","amount":5500,"principalPart":4231,"interestPart":1269,"paymentAccount":"CASH"}],"guarantors":[]},{"accNo":"PT000325","startDate":"2026-10-09","fullName":"Mrs. DONA SANDAMALI NISHADI KUMARAGE","nic":"948372711v","phone":"755911401","address":"860,Shanthipua,Unagalawehera,Polonnaruwa.","agreedAmount":130000,"loanPeriod":"6 Months (24 Weeks)","months":6,"weeks":24,"weeklyInstallment":5416.666666666667,"fullBalance":97000,"arrearsAmount":4916.67,"arrearsWeeksDec":0.91,"status":"ACTIVE","paymentHistory":[{"date":"2026-11-28","amount":5500,"principalPart":4231,"interestPart":1269,"paymentAccount":"CASH"}],"guarantors":[]},{"accNo":"PT000326","startDate":"2026-10-16","fullName":"MR.G.P.O.C.Karunarathna","nic":"790071484V","phone":"773105720","address":"Omal motores,main street,Medirigiriya","agreedAmount":360000,"loanPeriod":"4 Months (16 Weeks)","months":4,"weeks":16,"weeklyInstallment":22500,"fullBalance":180000,"arrearsAmount":19285.71,"arrearsWeeksDec":0.86,"status":"ACTIVE","paymentHistory":[{"date":"2026-12-04","amount":22500,"principalPart":18750,"interestPart":3750,"paymentAccount":"CASH"},{"date":"2026-12-14","amount":22500,"principalPart":18750,"interestPart":3750,"paymentAccount":"CASH"}],"guarantors":[]},{"accNo":"PT000327","startDate":"2026-10-23","fullName":"Mrs. A.A.Shanika Dilrukshi Deepamala","nic":"200163902745","phone":"0779070893","address":"100,Sarbima,Unagalawehewra,Polonnaruwa","agreedAmount":130000,"loanPeriod":"6 Months (24 Weeks)","months":6,"weeks":24,"weeklyInstallment":5416.666666666667,"fullBalance":91500,"arrearsAmount":4059.52,"arrearsWeeksDec":0.75,"status":"ACTIVE","paymentHistory":[{"date":"2026-12-04","amount":5500,"principalPart":4231,"interestPart":1269,"paymentAccount":"CASH"},{"date":"2026-12-11","amount":5500,"principalPart":4231,"interestPart":1269,"paymentAccount":"BANK"}],"guarantors":[]},{"accNo":"PT000328","startDate":"2026-10-30","fullName":"Mrs.G.G.Sujatha","nic":"656273534v","phone":"703662959","address":"425/1,3 Canel,Palugasdamana,Polonnaruwa","agreedAmount":57500,"loanPeriod":"3 Months (12 Weeks)","months":3,"weeks":12,"weeklyInstallment":4791.666666666667,"fullBalance":32500,"arrearsAmount":3750,"arrearsWeeksDec":0.78,"status":"ACTIVE","paymentHistory":[{"date":"2026-12-04","amount":5000,"principalPart":4348,"interestPart":652,"paymentAccount":"CASH"}],"guarantors":[]},{"accNo":"PT000329","startDate":"2026-10-30","fullName":"Mr. Mrs.K.D.G.Dulmini Sewwandi","nic":"905641581v","phone":"763090670","address":"178,RB 3 Canel,Palugasdamana,Polonnaruwa","agreedAmount":57500,"loanPeriod":"3 Months (12 Weeks)","months":3,"weeks":12,"weeklyInstallment":4791.666666666667,"fullBalance":27900,"arrearsAmount":3257.14,"arrearsWeeksDec":0.68,"status":"ACTIVE","paymentHistory":[{"date":"2026-12-04","amount":5000,"principalPart":4348,"interestPart":652,"paymentAccount":"CASH"},{"date":"2026-12-11","amount":5000,"principalPart":4348,"interestPart":652,"paymentAccount":"BANK"}],"guarantors":[]},{"accNo":"PT000330","startDate":"2026-11-06","fullName":"Mrs.M.G.Chandani","nic":"845260699v","phone":"761434894","address":"03/04,Dalukana,Manampitiya,Polonnaruwa","agreedAmount":220000,"loanPeriod":"2 Months (8 Weeks)","months":2,"weeks":8,"weeklyInstallment":27500,"fullBalance":70000,"arrearsAmount":11071.43,"arrearsWeeksDec":0.4,"status":"ACTIVE","paymentHistory":[{"date":"2026-12-04","amount":30000,"principalPart":27273,"interestPart":2727,"paymentAccount":"CASH"},{"date":"2026-12-13","amount":30000,"principalPart":27273,"interestPart":2727,"paymentAccount":"BANK"}],"guarantors":[]},{"accNo":"PT000331","startDate":"2026-11-13","fullName":"Mr. RANASINGHE MUDIYANSELAGE NILANTHI PUSHPAMALA SIRIWARDHANA","nic":"786482640v","phone":"768087093","address":"81,Sarubima,Unagalawehera,","agreedAmount":130000,"loanPeriod":"6 Months (24 Weeks)","months":6,"weeks":24,"weeklyInstallment":5416.666666666667,"fullBalance":108000,"arrearsAmount":4309.52,"arrearsWeeksDec":0.8,"status":"ACTIVE","paymentHistory":[{"date":"2026-12-04","amount":5500,"principalPart":4231,"interestPart":1269,"paymentAccount":"CASH"},{"date":"2026-12-11","amount":5500,"principalPart":4231,"interestPart":1269,"paymentAccount":"BANK"}],"guarantors":[]},{"accNo":"PT000332","startDate":"2026-11-13","fullName":"Mrs. Ms.G.D.G.M.Priyadarshani","nic":"198553101372","phone":"768867172","address":"102,Mslim Kolaniya Para,Bata 3, Kduruwela","agreedAmount":27500,"loanPeriod":"2 Months (8 Weeks)","months":2,"weeks":8,"weeklyInstallment":3437.5,"fullBalance":17000,"arrearsAmount":3250,"arrearsWeeksDec":0.95,"status":"ACTIVE","paymentHistory":[{"date":"2026-12-11","amount":3500,"principalPart":3182,"interestPart":318,"paymentAccount":"BANK"}],"guarantors":[]},{"accNo":"PT000333","startDate":"2026-11-20","fullName":"Mr.S.M.B.Alokawaththa","nic":"197830400123","phone":"753256660","address":"494/1,Watadagaya Road,Medirigiriya","agreedAmount":156000,"loanPeriod":"6 Months (24 Weeks)","months":6,"weeks":24,"weeklyInstallment":6500,"fullBalance":139500,"arrearsAmount":8571.43,"arrearsWeeksDec":1.32,"status":"ACTIVE","paymentHistory":[{"date":"2026-11-27","amount":6500,"principalPart":5000,"interestPart":1500,"paymentAccount":"CASH"},{"date":"2026-12-11","amount":10000,"principalPart":7692,"interestPart":2308,"paymentAccount":"BANK"}],"guarantors":[]},{"accNo":"PT000334","startDate":"2026-11-27","fullName":"Mrs. MR.P.H.Priyanthi Kumari","nic":"887234466v","phone":"740026096","address":"39/1,Sarubima,Unagalawehera.Polonnaruwa","agreedAmount":195000,"loanPeriod":"6 Months (24 Weeks)","months":6,"weeks":24,"weeklyInstallment":8125,"fullBalance":178600,"arrearsAmount":6814.29,"arrearsWeeksDec":0.84,"status":"ACTIVE","paymentHistory":[{"date":"2026-12-04","amount":8200,"principalPart":6308,"interestPart":1892,"paymentAccount":"CASH"},{"date":"2026-12-11","amount":8200,"principalPart":6308,"interestPart":1892,"paymentAccount":"BANK"}],"guarantors":[]},{"accNo":"PT000335","startDate":"2026-12-04","fullName":"Mr. MR.G.P.O.C.Karunarathna","nic":"790071484V","phone":"773105720","address":"Omal motores,main street,Medirigiriya","agreedAmount":240000,"loanPeriod":"4 Months (16 Weeks)","months":4,"weeks":16,"weeklyInstallment":15000,"fullBalance":225000,"arrearsAmount":12857.14,"arrearsWeeksDec":0.86,"status":"ACTIVE","paymentHistory":[{"date":"2026-12-14","amount":15000,"principalPart":12500,"interestPart":2500,"paymentAccount":"CASH"}],"guarantors":[]},{"accNo":"PT000336","startDate":"2026-12-04","fullName":"Mr. MANNAWA ARACHCHIGE NAYANAKANTHA SENARATHNA","nic":"822670741V","phone":"","address":"NO-3A,DALUKANA,MANAMPITIYA","agreedAmount":120000,"loanPeriod":"4 Months (16 Weeks)","months":4,"weeks":16,"weeklyInstallment":7500,"fullBalance":112500,"arrearsAmount":6428.57,"arrearsWeeksDec":0.86,"status":"ACTIVE","paymentHistory":[{"date":"2026-12-13","amount":7500,"principalPart":6250,"interestPart":1250,"paymentAccount":"CASH"}],"guarantors":[{"nic":"845260699v","name":"Mrs.M.G.Chandani","contact":"761434894","address":"03/04,Dalukana,Manampitiya,Polonnaruwa"}]},{"accNo":"PT000337","startDate":"2026-12-04","fullName":"Mrs. MRS.P.H.Irangani Munaweera","nic":"745064329v","phone":"776032161","address":"360/2,Kurunduwaththa,Palugasdamana,","agreedAmount":195000,"loanPeriod":"6 Months (24 Weeks)","months":6,"weeks":24,"weeklyInstallment":8125,"fullBalance":186800,"arrearsAmount":6889.29,"arrearsWeeksDec":0.85,"status":"ACTIVE","paymentHistory":[{"date":"2026-12-11","amount":8200,"principalPart":6308,"interestPart":1892,"paymentAccount":"BANK"}],"guarantors":[]},{"accNo":"PT000338","startDate":"2026-12-04","fullName":"Mrs. MRS.N.M.Dilhani Nawarathna","nic":"827560740V","phone":"764503093","address":"1091/1,Unagalawehera,polonnaruwa","agreedAmount":130000,"loanPeriod":"6 Months (24 Weeks)","months":6,"weeks":24,"weeklyInstallment":5416.666666666667,"fullBalance":124500,"arrearsAmount":4559.52,"arrearsWeeksDec":0.84,"status":"ACTIVE","paymentHistory":[{"date":"2026-12-11","amount":5500,"principalPart":4231,"interestPart":1269,"paymentAccount":"BANK"}],"guarantors":[]},{"accNo":"PT000339","startDate":"2026-12-10","fullName":"Mr. Mrs.S.M.Anula Kumarihami","nic":"198919804668","phone":"752191710","address":"175/2,3 Canel,Palugasdamana,","agreedAmount":130000,"loanPeriod":"6 Months (24 Weeks)","months":6,"weeks":24,"weeklyInstallment":5416.666666666667,"fullBalance":130000,"arrearsAmount":5416.67,"arrearsWeeksDec":1,"status":"ACTIVE","paymentHistory":[],"guarantors":[]},{"accNo":"PT000340","startDate":"2026-12-11","fullName":"Mr. SIYAMBALAGODA GEDARA INAKSHI SHYAMALI","nic":"948404052v","phone":"781502617","address":"165,Bta 03,Muslim Kolaniya,Kaduruwela,","agreedAmount":130000,"loanPeriod":"6 Months (24 Weeks)","months":6,"weeks":24,"weeklyInstallment":5416.666666666667,"fullBalance":130000,"arrearsAmount":0,"arrearsWeeksDec":0,"status":"ACTIVE","paymentHistory":[],"guarantors":[{"nic":"198553101372","name":"Mrs. Ms.G.D.G.M.Priyadarshani","contact":"768867172","address":"102,Mslim Kolaniya Para,Bata 3, Kduruwela"},{"nic":"723274842v","name":"Mr. SIYAMBALA GEDARA GUNARATHNE BANDA","contact":"-","address":"165 BATA 03,MUSLIM KOLANIYA,KADURUWELA,POLONNARUWA"}]}]};
+const MS_DAY = 86400000;
+function todayStr(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function daysDiff(a,b){ const p1=a.split("-").map(Number), p2=b.split("-").map(Number); return Math.floor((new Date(p2[0],p2[1]-1,p2[2])-new Date(p1[0],p1[1]-1,p1[2]))/MS_DAY); }
+function fmtRs(n){ return "Rs. "+Number(n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function esc(s){ return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+const expired = daysDiff(SNAP.createdAt, todayStr()) > 10;
+document.getElementById("metaLine").textContent = "Created: " + SNAP.createdAt + " | Valid Until: " + SNAP.expiresAt + " (10 Days) | ACTIVE & PERIOD OVER Only";
+const errBox = document.getElementById("errBox");
+if (expired) {
+  errBox.style.display = "block";
+  errBox.textContent = "මෙම Officer HTML file එකේ දින 10ක වලංගු කාලය (" + SNAP.expiresAt + ") අවසන් වී ඇත (Expired).";
+}
+function doLogin(){
+  if (expired) return;
+  const u = document.getElementById("uInp").value.trim();
+  const p = document.getElementById("pInp").value.trim();
+  if (u === SNAP.auth.username && p === SNAP.auth.password) {
+    document.getElementById("loginView").style.display = "none";
+    document.getElementById("dataView").style.display = "block";
+    renderRows();
+  } else {
+    errBox.style.display = "block";
+    errBox.textContent = "Username හෝ Password වැරදියි.";
+  }
+}
+function toggleCard(el){
+  el.closest(".off-card").classList.toggle("open");
+}
+function toggleDrawer(btn, targetId){
+  if (btn && btn.stopPropagation) btn.stopPropagation();
+  const el = document.getElementById(targetId);
+  if (el) el.classList.toggle("open");
+}
+function renderRows(){
+  const q = (document.getElementById("qInp").value || "").trim().toLowerCase();
+  const list = (SNAP.records || []).filter(r => !q || String(r.nic).toLowerCase().includes(q) || String(r.accNo).toLowerCase().includes(q) || String(r.fullName).toLowerCase().includes(q));
+  const box = document.getElementById("cardsBody");
+  if (!list.length) {
+    box.innerHTML = '<div class="empty">ගැලපෙන ACTIVE / PERIOD OVER ගිණුම් හමු නොවීය</div>';
+    return;
+  }
+  box.innerHTML = list.map((r, idx) => {
+    const telClean = String(r.phone || "").replace(/[^+d]/g,"");
+    const telHtml = telClean ? '<a class="call-btn" href="tel:'+esc(telClean)+'">📞 Call '+esc(r.phone)+'</a>' : '<span class="val">-</span>';
+    const cls = r.status === "PERIOD OVER" ? "b-ov" : "b-act";
+    const ageStr = Number(r.arrearsWeeksDec||0) > 0 ? Number(r.arrearsWeeksDec).toFixed(2) + " wk" : "-";
+    const periodText = r.loanPeriod || ((r.months || Math.max(1, Math.round((r.weeks||4)/4))) + " Months (" + (r.weeks||4) + " Weeks)");
+    const agreedVal = Number(r.agreedAmount ?? r.fullBalance ?? 0);
+    const pays = Array.isArray(r.paymentHistory) ? r.paymentHistory : [];
+    const guars = Array.isArray(r.guarantors) ? r.guarantors : [];
+    const payDrawerId = "payDrawer_" + idx;
+    const guarDrawerId = "guarDrawer_" + idx;
+
+    const payRowsHtml = pays.length
+      ? pays.map((p, pi) => '<tr><td>'+(pi+1)+'</td><td>'+esc(p.date||"-")+'</td><td><strong>'+fmtRs(p.amount)+'</strong></td><td>'+fmtRs(p.principalPart)+'</td><td>'+fmtRs(p.interestPart)+'</td></tr>').join("")
+      : '<tr><td colspan="5" style="text-align:center;color:#94a3b8;">ගෙවීම් වාර්තා නොමැත</td></tr>';
+
+    const guarRowsHtml = guars.length
+      ? guars.map((g, gi) => '<div style="padding:6px 4px;border-bottom:1px solid #243247;"><div><strong>'+(gi+1)+'. '+esc(g.name||"-")+'</strong> (NIC: '+esc(g.nic||"-")+')</div><div style="color:#94a3b8;font-size:11px;">Phone: '+esc(g.contact||"-")+' | Address: '+esc(g.address||"-")+'</div></div>').join("")
+      : '<div style="text-align:center;color:#94a3b8;padding:6px;">අපකරුවන් සටහන් කර නොමැත</div>';
+
+    return '<div class="off-card">'
+      + '<div class="off-card-header" onclick="toggleCard(this)">'
+      +   '<div class="off-card-left">'
+      +     '<span class="off-card-acc">'+esc(r.accNo)+'</span>'
+      +     '<span class="off-card-name">'+esc(r.fullName)+'</span>'
+      +   '</div>'
+      +   '<div class="off-card-right">'
+      +     '<span class="badge '+cls+'">'+esc(r.status)+'</span>'
+      +     '<span class="chev">▼</span>'
+      +   '</div>'
+      + '</div>'
+      + '<div class="off-card-body">'
+      +   '<div class="grid">'
+      +     '<div class="item"><div class="lbl">Contract Date</div><div class="val">'+esc(r.startDate||"-")+'</div></div>'
+      +     '<div class="item"><div class="lbl">ID No (NIC)</div><div class="val">'+esc(r.nic||"-")+'</div></div>'
+      +     '<div class="item full"><div class="lbl">Full Name</div><div class="val">'+esc(r.fullName||"-")+'</div></div>'
+      +     '<div class="item full"><div class="lbl">Phone No</div>'+telHtml+'</div>'
+      +     '<div class="item full"><div class="lbl">Address</div><div class="val">'+esc(r.address||"-")+'</div></div>'
+      +     '<div class="item"><div class="lbl">Agreed Amount (Loan + Interest)</div><div class="val pos">'+fmtRs(agreedVal)+'</div></div>'
+      +     '<div class="item"><div class="lbl">Loan Period</div><div class="val">'+esc(periodText)+'</div></div>'
+      +     '<div class="item"><div class="lbl">Weekly Installment</div><div class="val">'+fmtRs(r.weeklyInstallment)+'</div></div>'
+      +     '<div class="item"><div class="lbl">Full Balance</div><div class="val">'+fmtRs(r.fullBalance)+'</div></div>'
+      +     '<div class="item"><div class="lbl">Arrears Amount</div><div class="val">'+fmtRs(r.arrearsAmount)+'</div></div>'
+      +     '<div class="item"><div class="lbl">Arrears Age</div><div class="val '+(Number(r.arrearsWeeksDec||0)>0?'warn':'')+'">'+ageStr+'</div></div>'
+      +   '</div>'
+      +   '<div class="action-row">'
+      +     '<button type="button" class="sub-btn" onclick="event.stopPropagation(); toggleDrawer(event, ''+payDrawerId+'')">📜 Payment History ('+pays.length+')</button>'
+      +     '<button type="button" class="sub-btn g-btn" onclick="event.stopPropagation(); toggleDrawer(event, ''+guarDrawerId+'')">👥 Guarantor ('+guars.length+')</button>'
+      +   '</div>'
+      +   '<div id="'+payDrawerId+'" class="drawer-box">'
+      +     '<div class="lbl" style="color:#38bdf8;font-weight:700;margin-bottom:4px;">Payment History (Paid Date &amp; Amount)</div>'
+      +     '<table><thead><tr><th>#</th><th>Paid Date</th><th>Amount</th><th>Capital</th><th>Interest</th></tr></thead><tbody>'+payRowsHtml+'</tbody></table>'
+      +   '</div>'
+      +   '<div id="'+guarDrawerId+'" class="drawer-box">'
+      +     '<div class="lbl" style="color:#f59e0b;font-weight:700;margin-bottom:4px;">Guarantor Details (අපකරුවන්ගේ විස්තර)</div>'
+      +     '<div>'+guarRowsHtml+'</div>'
+      +   '</div>'
+      + '</div>'
+      + '</div>';
+  }).join("");
+}
+</script>
+</body>
+</html>
